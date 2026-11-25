@@ -4,12 +4,14 @@
 fig_vac_geometry       vergence-accommodation conflict vs assumed focal power (geometry only)
 fig_sim_icc_recovery   synthetic study: estimated/true ICC vs step amplitude (needs stage 09)
 fig_sim_quality        synthetic study: error vs data quality, rank agreement with truth
+fig_external           Arefin et al. (2025) data: repeatability vs step size, error vs data quality (needs stage 12)
 
 Every figure is saved as PNG and PDF (300 dpi) with its data in a CSV of the same name.
 No titles inside figures; panel labels centred below the x axis.
 """
 import argparse, os
 import numpy as np, pandas as pd, matplotlib
+import matplotlib.ticker
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -102,6 +104,45 @@ def fig_sim(out, figdir):
     save(fig, figdir, "fig_sim_quality", pd.concat([pts, r2], ignore_index=True))
 
 
+def fig_external(out, figdir):
+    ext = os.path.join(out, "external")
+    amp = pd.read_csv(os.path.join(ext, "repeat_by_amplitude_main.csv"))
+    tr = pd.read_csv(os.path.join(ext, "trials.csv"))
+    tr = tr[~tr.excluded_by_authors]
+    pts = []
+    for mm, lab in (("d", "Descriptive"), ("m", "Model-based")):
+        x = tr.dropna(subset=[f"pv_{mm}", "valid_frac"]).copy()
+        x = x[x[f"pv_{mm}"] > 0]
+        x["val"] = np.log(x[f"pv_{mm}"])
+        x["absdev"] = (x.val - x.groupby(["subject", "env", "start", "end"]).val.transform("median")).abs()
+        x["qbin"] = pd.qcut(x.valid_frac, 5, duplicates="drop")
+        g = x.groupby("qbin", observed=True).agg(valid_frac=("valid_frac", "median"), absdev=("absdev", "median"),
+                                                 n=("absdev", "size")).reset_index(drop=True)
+        g["method"] = lab
+        pts.append(g)
+    qb = pd.concat(pts, ignore_index=True)
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.6))
+    ax = axs[0]
+    ax.plot(amp.step_meas, amp.sd_d, color=C_D, lw=2, marker="o", ms=4, label="Descriptive")
+    ax.plot(amp.step_meas, amp.sd_m, color=C_M, lw=2, marker="s", ms=4, label="Model-based")
+    ax.set_xscale("log"); ax.set_xticks([1, 2, 4, 8]); ax.set_xticklabels(["1", "2", "4", "8"])
+    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_xlabel("Measured step amplitude (deg)"); ax.set_ylabel("Within-cell SD of log PV")
+    ax.set_ylim(0, None); ax.grid(axis="y", color="#e6e6e6", lw=0.6); ax.legend(frameon=False)
+    ax.text(0.5, -0.30, "(a)", transform=ax.transAxes, ha="center", va="top")
+    ax = axs[1]
+    for lab, c, mk in (("Descriptive", C_D, "o"), ("Model-based", C_M, "s")):
+        g = qb[qb.method == lab]
+        ax.plot(g.valid_frac, g.absdev, color=c, lw=2, marker=mk, ms=4, label=lab)
+    ax.set_xlabel("Valid-sample fraction of the trial (quintile median)")
+    ax.set_ylabel("|log PV - cell median|"); ax.set_ylim(0, None)
+    ax.grid(axis="y", color="#e6e6e6", lw=0.6)
+    ax.text(0.5, -0.30, "(b)", transform=ax.transAxes, ha="center", va="top")
+    fig.tight_layout(); fig.subplots_adjust(bottom=0.27)
+    data = pd.concat([amp.assign(panel="a"), qb.assign(panel="b")], ignore_index=True)
+    save(fig, figdir, "fig_external", data)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="results")
@@ -113,6 +154,10 @@ def main():
         fig_sim(a.out, a.figdir)
     else:
         print("synthetic results not found; run 09_synthetic.py first")
+    if os.path.exists(os.path.join(a.out, "external", "repeat_by_amplitude_main.csv")):
+        fig_external(a.out, a.figdir)
+    else:
+        print("external results not found; run 12_external_arefin.py first (optional)")
     print("figures written to", a.figdir)
 
 
