@@ -139,3 +139,67 @@ def process_file(path):
                  excluded_by_authors=subj in EXCLUDED_BY_AUTHORS)
         rows.append(r)
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------- template-based split-half analysis
+def trial_segment(grid, v, onset_t, start_idx, end_idx, ipd_m):
+    """Baseline-referenced, cleaned response (POST_S long) for one depth step, or None."""
+    dem0, dem1 = demanded(ipd_m, DEPTHS_M[start_idx]), demanded(ipd_m, DEPTHS_M[end_idx])
+    step = abs(dem1 - dem0)
+    i0 = int(np.searchsorted(grid, onset_t))
+    a, b = i0 - int(PRE_S * FS), i0 + int(POST_S * FS)
+    if a < 0 or b > len(v):
+        return None, step
+    seg = v[a:b].copy()
+    if np.isfinite(seg).sum() < 20:
+        return None, step
+    segc, _ = clean(seg, vmax=max(60.0, 30.0 * step))
+    if np.isfinite(segc[int(PRE_S * FS):]).mean() < MIN_VALID_TRIAL:
+        return None, step
+    pre = segc[:int(PRE_S * FS)]
+    if not np.isfinite(pre).any():
+        return None, step
+    return segc[int(PRE_S * FS):] - np.nanmedian(pre), step
+
+
+def file_segments(path):
+    """All usable trial segments of one file with cell keys and repetition order."""
+    m = FNAME.search(os.path.basename(path))
+    subj, env = m.group(1).lower(), m.group(2).lower()
+    samples, onsets, ipd_m = load_recording(path)
+    grid, v = resample(samples)
+    out, seen = [], {}
+    for k in range(1, len(onsets)):
+        t_on, end_idx = onsets[k]
+        start_idx = onsets[k - 1][1]
+        if start_idx == end_idx:
+            continue
+        rep = seen.get((start_idx, end_idx), 0) + 1          # occurrence order of this transition
+        seen[(start_idx, end_idx)] = rep
+        resp, step = trial_segment(grid, v, t_on, start_idx, end_idx, ipd_m)
+        out.append(dict(subject=subj, env=env, start=start_idx, end=end_idx, rep=rep, step_dem=step,
+                        direction="conv" if end_idx < start_idx else "div", resp=resp))
+    return out
+
+
+def template_measures(segs, direction, step):
+    """Median template of a list of responses -> descriptive and model-based measures."""
+    arr = np.array([s for s in segs if s is not None])
+    if len(arr) == 0:
+        return {}
+    tpl = np.nanmedian(arr, axis=0)
+    out = dict(n_trials=len(arr))
+    d = descriptive_biomarkers(tpl, direction, step)
+    out.update(pv_d=d["peakvel"], lat_d=d["latency_ms"])
+    lo, hi = M1_BOUNDS
+    _models.M1_BOUNDS = (lo, [hi[0], hi[1], max(10.0, 3.0 * step)])
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            m = fit_first_order(tpl, direction)
+        out.update(pv_m=m["peakvel"], lat_m=m["latency_ms"], tau_m=m["tau_ms"], A_m=m["A"], r2_m=m["r2"])
+    except Exception:
+        pass
+    finally:
+        _models.M1_BOUNDS = M1_BOUNDS
+    return out
