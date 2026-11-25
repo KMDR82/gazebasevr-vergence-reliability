@@ -4,7 +4,7 @@
 fig_vac_geometry       vergence-accommodation conflict vs assumed focal power (geometry only)
 fig_sim_icc_recovery   synthetic study: estimated/true ICC vs step amplitude (needs stage 09)
 fig_sim_quality        synthetic study: error vs data quality, rank agreement with truth
-fig_external           Arefin et al. (2025) data: repeatability vs step size, error vs data quality (needs stage 12)
+fig_external           Arefin et al. (2025) data: split-half agreement and plausibility of template PV (needs stage 13)
 
 Every figure is saved as PNG and PDF (300 dpi) with its data in a CSV of the same name.
 No titles inside figures; panel labels centred below the x axis.
@@ -105,41 +105,37 @@ def fig_sim(out, figdir):
 
 
 def fig_external(out, figdir):
+    """Supplementary figure for the Arefin et al. (2025) data (stage 13 template analysis)."""
     ext = os.path.join(out, "external")
-    amp = pd.read_csv(os.path.join(ext, "repeat_by_amplitude_main.csv"))
-    tr = pd.read_csv(os.path.join(ext, "trials.csv"))
-    tr = tr[~tr.excluded_by_authors]
-    pts = []
-    for mm, lab in (("d", "Descriptive"), ("m", "Model-based")):
-        x = tr.dropna(subset=[f"pv_{mm}", "valid_frac"]).copy()
-        x = x[x[f"pv_{mm}"] > 0]
-        x["val"] = np.log(x[f"pv_{mm}"])
-        x["absdev"] = (x.val - x.groupby(["subject", "env", "start", "end"]).val.transform("median")).abs()
-        x["qbin"] = pd.qcut(x.valid_frac, 5, duplicates="drop")
-        g = x.groupby("qbin", observed=True).agg(valid_frac=("valid_frac", "median"), absdev=("absdev", "median"),
-                                                 n=("absdev", "size")).reset_index(drop=True)
-        g["method"] = lab
-        pts.append(g)
-    qb = pd.concat(pts, ignore_index=True)
-    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.6))
+    bp = pd.read_csv(os.path.join(ext, "template_by_pair_main.csv")).sort_values("step_dem")
+    c = pd.read_csv(os.path.join(ext, "template_cells.csv"))
+    c = c[~c.excluded_by_authors].dropna(subset=["pv_d_all", "pv_m_all"])
+    good = ((c.tau_m_all > 20.5) & (c.tau_m_all < 1990) & (c.lat_m_all > 1) & (c.lat_m_all < 999)
+            & (c.r2_m_all > 0.7))
+    c["pair"] = np.minimum(c.start, c.end).astype(str) + "-" + np.maximum(c.start, c.end).astype(str)
+    med = (c.groupby("pair").agg(step_dem=("step_dem", "median"), pv_d=("pv_d_all", "median")).join(
+        c[good].groupby("pair").agg(pv_m_good=("pv_m_all", "median"), n_good=("pv_m_all", "size")))
+        .reset_index().sort_values("step_dem"))
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7))
     ax = axs[0]
-    ax.plot(amp.step_meas, amp.sd_d, color=C_D, lw=2, marker="o", ms=4, label="Descriptive")
-    ax.plot(amp.step_meas, amp.sd_m, color=C_M, lw=2, marker="s", ms=4, label="Model-based")
-    ax.set_xscale("log"); ax.set_xticks([1, 2, 4, 8]); ax.set_xticklabels(["1", "2", "4", "8"])
-    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-    ax.set_xlabel("Measured step amplitude (deg)"); ax.set_ylabel("Within-cell SD of log PV")
+    ax.plot(bp.step_dem, bp.dis_d, color=C_D, lw=2, marker="o", ms=4, label="Descriptive")
+    ax.plot(bp.step_dem, bp.dis_m, color=C_M, lw=2, marker="s", ms=4, label="Model-based")
+    ax.set_xlabel("Demanded step (deg)"); ax.set_ylabel("|log(PV odd / PV even)|, median")
     ax.set_ylim(0, None); ax.grid(axis="y", color="#e6e6e6", lw=0.6); ax.legend(frameon=False)
-    ax.text(0.5, -0.30, "(a)", transform=ax.transAxes, ha="center", va="top")
+    ax.text(0.5, -0.27, "(a)", transform=ax.transAxes, ha="center", va="top")
     ax = axs[1]
-    for lab, c, mk in (("Descriptive", C_D, "o"), ("Model-based", C_M, "s")):
-        g = qb[qb.method == lab]
-        ax.plot(g.valid_frac, g.absdev, color=c, lw=2, marker=mk, ms=4, label=lab)
-    ax.set_xlabel("Valid-sample fraction of the trial (quintile median)")
-    ax.set_ylabel("|log PV - cell median|"); ax.set_ylim(0, None)
-    ax.grid(axis="y", color="#e6e6e6", lw=0.6)
-    ax.text(0.5, -0.30, "(b)", transform=ax.transAxes, ha="center", va="top")
-    fig.tight_layout(); fig.subplots_adjust(bottom=0.27)
-    data = pd.concat([amp.assign(panel="a"), qb.assign(panel="b")], ignore_index=True)
+    rng = np.random.default_rng(0)
+    jit = lambda n: rng.uniform(-0.25, 0.25, n)
+    ax.scatter(c.step_dem + jit(len(c)), c.pv_d_all, s=6, color=C_D, alpha=0.35, linewidths=0)
+    ax.scatter(c[good].step_dem + jit(good.sum()), c[good].pv_m_all, s=6, color=C_M, alpha=0.5, linewidths=0, marker="s")
+    ax.plot(med.step_dem, med.pv_d, color=C_D, lw=2, marker="o", ms=4, label="Descriptive, all cells")
+    ax.plot(med.step_dem, med.pv_m_good, color=C_M, lw=2, marker="s", ms=4, label="Model-based, converged fits")
+    ax.set_yscale("log"); ax.set_xlabel("Demanded step (deg)"); ax.set_ylabel("Template peak velocity (deg/s)")
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.grid(axis="y", color="#e6e6e6", lw=0.6); ax.legend(frameon=False, fontsize=6.5, loc="lower right")
+    ax.text(0.5, -0.27, "(b)", transform=ax.transAxes, ha="center", va="top")
+    fig.tight_layout(); fig.subplots_adjust(bottom=0.25)
+    data = pd.concat([bp.assign(panel="a"), med.assign(panel="b")], ignore_index=True)
     save(fig, figdir, "fig_external", data)
 
 
@@ -154,10 +150,10 @@ def main():
         fig_sim(a.out, a.figdir)
     else:
         print("synthetic results not found; run 09_synthetic.py first")
-    if os.path.exists(os.path.join(a.out, "external", "repeat_by_amplitude_main.csv")):
+    if os.path.exists(os.path.join(a.out, "external", "template_by_pair_main.csv")):
         fig_external(a.out, a.figdir)
     else:
-        print("external results not found; run 12_external_arefin.py first (optional)")
+        print("external results not found; run 12 and 13 first (optional)")
     print("figures written to", a.figdir)
 
 
