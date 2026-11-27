@@ -38,6 +38,13 @@ def main():
 
     # ---- figure01: dataset overview ----
     meta_path = find_one(a.raw, "participant_details.xlsx")
+    if not meta_path:   # the metadata file may sit next to, not inside, the recordings folder
+        for root in (os.path.dirname(os.path.abspath(a.raw)), "/kaggle/input"):
+            if os.path.isdir(root):
+                meta_path = find_one(root, "participant_details.xlsx")
+                if meta_path:
+                    break
+    print("participant metadata:", meta_path)
     if meta_path:
         meta = pd.read_excel(meta_path)
         PID, AGE, GEN = col(meta, "participant", "id"), col(meta, "age"), col(meta, "gender")
@@ -113,7 +120,7 @@ def main():
         F.fig_quality_confound(sub, mtab, gmap, fp("figure05.png"))
 
     # ---- figure06: agreement (Bland-Altman) + variance decomposition ----
-    labels = ["C lat", "D lat", "C gain", "D gain", "C pv", "D pv", "C settle", "D settle"]
+    labels = ["Conv. latency", "Div. latency", "Conv. gain", "Div. gain", "Conv. PV", "Div. PV", "Conv. settling", "Div. settling"]
     F.fig_agreement_and_variance(sub, mtab, DESC_FEATS, labels, fp("figure06.png"))
 
     print("figures written to", a.figdir)

@@ -102,6 +102,9 @@ def fig_paradigm(vf, vd, zT, path):
     for x in t[tr]:
         ax.axvline(x, color="grey", lw=.4, alpha=.4)
     ax.set_xlabel("Time (s)"); ax.set_ylabel("Vergence (deg)")
+    lo = np.nanmin([np.nanpercentile(vf, 1), np.nanmin(vd)]) - 1
+    hi = np.nanmax([np.nanpercentile(vf, 99), np.nanmax(vd)]) + 1
+    ax.set_ylim(lo, hi)
     ax.legend(loc="lower right", fontsize=9, frameon=False)
     fig.subplots_adjust(left=.07, right=.98, top=.97, bottom=.16)
     save(fig, path, dict(time_s=t, measured_deg=vf, demanded_deg=vd, target_z=zT))
@@ -215,18 +218,23 @@ def fig_agreement_and_variance(bt_qc, mtab, feats, labels, path):
     ax[0].axhline(bias, color="k"); ax[0].axhline(bias + loa, color=RED, ls="--")
     ax[0].axhline(bias - loa, color=RED, ls="--")
     ax[0].set_xlabel("Mean of S1 and S2, divergence peak velocity (deg/s)"); ax[0].set_ylabel("S1 - S2 (deg/s)")
-    ax[0].text(0.03, 0.97, f"bias={bias:.2f}\nLoA=±{loa:.1f}",
+    ax[0].text(0.03, 0.97, f"Bias = {bias:.2f} deg/s\nLoA = ±{loa:.1f} deg/s",
                transform=ax[0].transAxes, va="top", fontsize=9)
+    # error SD relative to between-observer SD: unitless, so all measures share one axis
     bsd = [np.sqrt(bt_qc.groupby("subject")[f].mean().var(ddof=1)) for f in feats]
     esd = [np.sqrt(bt_qc.groupby("subject")[f].var(ddof=1).mean()) for f in feats]
-    y = np.arange(len(feats)); w = .38
-    ax[1].barh(y - w / 2, bsd, w, label="Between-observer SD", color="#55A868")
-    ax[1].barh(y + w / 2, esd, w, label="Error SD", color="#DD8452")
+    ratio = np.array(esd) / np.array(bsd)
+    y = np.arange(len(feats))
+    ax[1].barh(y, ratio, 0.6, color=GREY)
+    ax[1].axvline(1.0, color="k", lw=.8, ls=":")
+    for yi, r in zip(y, ratio):
+        ax[1].text(r + 0.02, yi, f"{r:.2f}", va="center", fontsize=8)
     ax[1].set_yticks(y); ax[1].set_yticklabels(labels, fontsize=8)
-    ax[1].set_xlabel("Standard deviation"); ax[1].legend(fontsize=8, frameon=False)
+    ax[1].set_xlim(0, max(1.2, ratio.max() * 1.15))
+    ax[1].set_xlabel("Error SD / between-observer SD")
     fig.subplots_adjust(left=.1, right=.98, top=.97, bottom=.2, wspace=.35)
     panels(ax)
     n = max(len(mn), len(feats))
     pad_ = lambda v: list(v) + [np.nan] * (n - len(v))
     save(fig, path, dict(ba_mean=pad_(mn), ba_diff=pad_(dfr), measure=pad_(labels),
-                         between_sd=pad_(bsd), error_sd=pad_(esd)))
+                         between_sd=pad_(bsd), error_sd=pad_(esd), ratio=pad_(ratio)))
