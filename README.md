@@ -58,7 +58,7 @@ No data are included in this repository.
 | 11 | `11_extra_figures.py` | VAC, synthetic and second-dataset figures | Figs. 3, 8, 9, S1 |
 | 12 | `12_external_arefin.py` | trial-level analysis of the second dataset | Table S1 |
 | 13 | `13_external_templates.py` | split-half template analysis | Table S2 |
-| 14 | `14_demographics.py` | `demographics/` (sex, data quality, FDR screen) | Table 5, Section 4.5 |
+| 14 | `14_demographics.py` | `demographics/` (QC exclusions, sex, data quality, FDR screen) | Sections 4.1, 4.5; Table 5 |
 
 Every script takes `--raw` (raw data folder) and/or `--out` (results folder,
 default `results/`). Figures are written as PNG and PDF (300 dpi) together with

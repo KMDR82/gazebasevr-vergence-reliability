@@ -113,6 +113,41 @@ def main():
     A = agg.join(demo, how="inner")
     lines = [f"observers with QC recordings and metadata: {len(A)}"]
 
+    # 0. recordings excluded by quality control
+    from src.config import QC
+    fails = pd.DataFrame({
+        "valid_frac": bt.valid_frac < QC["valid_frac"],
+        "corr": ~(bt["corr"] >= QC["corr"]),            # NaN correlation counts as a failure
+        "responses": (bt.n_conv < QC["n_conv"]) | (bt.n_div < QC["n_div"]),
+    })
+    excl = fails.any(axis=1)
+    lines.append(f"recordings: {len(bt)}, excluded by QC: {int(excl.sum())}, kept: {int((~excl).sum())}")
+    for c in fails:
+        lines.append(f"  failing {c}: {int(fails[c].sum())} (only this criterion: "
+                     f"{int((fails[c] & (fails.sum(axis=1) == 1)).sum())})")
+    lines.append(f"  excluded recordings, median valid-sample fraction {bt.valid_frac[excl].median():.3f}, "
+                 f"median correlation {bt['corr'][excl].median():.3f}")
+    rec = bt[["subject", "round"]].assign(excluded=excl.values).merge(
+        meta[[PID, RND, col(meta, "age"), col(meta, "gender")]].rename(
+            columns={PID: "subject", RND: "round", col(meta, "age"): "age_rec",
+                     col(meta, "gender"): "gender_rec"}), on=["subject", "round"], how="left")
+    rec["gender_rec"] = rec.gender_rec.astype(str).str.strip()
+    ea, ia = rec[rec.excluded].age_rec.dropna(), rec[~rec.excluded].age_rec.dropna()
+    tab = pd.crosstab(rec.excluded, rec.gender_rec.where(rec.gender_rec.isin(["Male", "Female"])))
+    chi = stats.chi2_contingency(tab)[1]
+    fem = tab["Female"] / tab.sum(axis=1)
+    lines.append(f"  age at recording: excluded median {ea.median():.0f} (IQR {ea.quantile(.25):.0f}-"
+                 f"{ea.quantile(.75):.0f}), kept median {ia.median():.0f} (IQR {ia.quantile(.25):.0f}-"
+                 f"{ia.quantile(.75):.0f}), Mann-Whitney p = {stats.mannwhitneyu(ea, ia)[1]:.3g}")
+    lines.append(f"  women: excluded {fem.get(True, np.nan):.3f}, kept {fem.get(False, np.nan):.3f}, "
+                 f"chi-square p = {chi:.3g}")
+    n_obs, n_kept = bt.subject.nunique(), bt[~excl].subject.nunique()
+    lines.append(f"  observers: {n_obs}, with at least one kept recording: {n_kept}, none kept: {n_obs - n_kept}")
+    pd.DataFrame({"criterion": list(fails.columns),
+                  "n_failing": [int(fails[c].sum()) for c in fails],
+                  "n_only": [int((fails[c] & (fails.sum(axis=1) == 1)).sum()) for c in fails]}
+                 ).to_csv(os.path.join(out, "qc_exclusions.csv"), index=False)
+
     # 1-2. sex and data quality
     S = A[A.gender.isin(["Male", "Female"])].copy()
     S["female"] = (S.gender == "Female").astype(int)
