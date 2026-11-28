@@ -1,12 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite both the article and the GazeBaseVR dataset."
-title: "Model-based extraction of binocular vergence reliability from VR eye tracking"
+title: "Point estimates versus model fits for vergence dynamics in virtual reality: test-retest reliability and sensitivity to data quality"
 authors:
   - family-names: Akkaya
     given-names: Ahmet
     affiliation: "Bandırma Onyedi Eylül University"
+    orcid: "https://orcid.org/0000-0003-4836-2310"
 license: MIT
-repository-code: "https://github.com/<user>/gazebasevr-vergence-reliability"
+repository-code: "https://github.com/KMDR82/gazebasevr-vergence-reliability"
 references:
   - type: data
     title: "GazeBaseVR, a large-scale, longitudinal, binocular eye-tracking dataset collected in virtual reality"

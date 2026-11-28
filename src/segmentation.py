@@ -2,7 +2,7 @@
 from __future__ import annotations
 import numpy as np
 
-from .config import FS, ZT_EPS, PRE_S, SETTLE_S, MIN_FINITE_FRAC, MIN_SEGMENTS
+from .config import FS, ZT_EPS, PRE_S, SETTLE_S, BASELINE_S, MIN_FINITE_FRAC, MIN_SEGMENTS
 
 
 def transitions(zT: np.ndarray) -> np.ndarray:
@@ -38,7 +38,7 @@ def templates(vf: np.ndarray, vd: np.ndarray, zT: np.ndarray, fs: float = FS):
             dd = (np.nanmedian(vd[i0 + int(SETTLE_S * fs):i1])
                   - np.nanmedian(vd[max(i0 - int(PRE_S * fs), 0):i0]))
             if (direction == "conv") == (dd > 0):
-                seg = vf[i0:i1] - np.nanmedian(vf[max(i0 - int(SETTLE_S * fs), 0):i0])
+                seg = vf[i0:i1] - np.nanmedian(vf[max(i0 - int(BASELINE_S * fs), 0):i0])
                 if np.isfinite(seg).mean() > MIN_FINITE_FRAC:
                     segs.append(seg[:seglen])
         out[direction] = (np.nanmedian(np.array(segs), axis=0)

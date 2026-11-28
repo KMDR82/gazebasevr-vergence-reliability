@@ -7,7 +7,7 @@ figure04 test-retest scatter | figure05 data-quality confound | figure06 agreeme
 import argparse, os, glob, re
 import numpy as np, pandas as pd
 import _bootstrap  # noqa: F401
-from src.config import FS, DESC_FEATS
+from src.config import FS, DESC_FEATS, PRE_S, SETTLE_S, BASELINE_S
 from src.io_gazebasevr import remap_paths, index_csvs, find_one
 from src.signal_processing import measured_vergence, demanded_vergence, clean
 from src.segmentation import transitions
@@ -81,10 +81,10 @@ def main():
                 i0 = tr[k]; i1 = i0 + sl
                 if i1 > len(vf):
                     break
-                dd = (np.nanmedian(vd[i0 + int(.2 * FS):i1])
-                      - np.nanmedian(vd[max(i0 - int(.3 * FS), 0):i0]))
+                dd = (np.nanmedian(vd[i0 + int(SETTLE_S * FS):i1])
+                      - np.nanmedian(vd[max(i0 - int(PRE_S * FS), 0):i0]))
                 if (dn == "conv") == (dd > 0):
-                    seg = vf[i0:i1] - np.nanmedian(vf[max(i0 - int(.2 * FS), 0):i0])
+                    seg = vf[i0:i1] - np.nanmedian(vf[max(i0 - int(BASELINE_S * FS), 0):i0])
                     if np.isfinite(seg).mean() > .6:
                         S.append(seg[:sl])
             if len(S) < 3:

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from .config import (FS, ONSET_FRAC, SETTLE_FRAC, MOVE_WINDOW_S, MIN_SEGMENTS,
-                     ZT_EPS, SETTLE_S, PRE_S, MIN_FINITE_FRAC)
+                     ZT_EPS, SETTLE_S, BASELINE_S, PRE_S, MIN_FINITE_FRAC)
 from .signal_processing import measured_vergence, demanded_vergence, clean, correlation
 from .segmentation import transitions, demanded_step_abs
 
@@ -64,7 +64,7 @@ def extract_recording(path: str) -> dict:
             dd = (np.nanmedian(vd[i0 + int(SETTLE_S * FS):i1])
                   - np.nanmedian(vd[max(i0 - int(PRE_S * FS), 0):i0]))
             if (direction == "conv") == (dd > 0):
-                seg = vf[i0:i1] - np.nanmedian(vf[max(i0 - int(SETTLE_S * FS), 0):i0])
+                seg = vf[i0:i1] - np.nanmedian(vf[max(i0 - int(BASELINE_S * FS), 0):i0])
                 if np.isfinite(seg).mean() > MIN_FINITE_FRAC:
                     segs.append(seg)
         out[f"n_{direction}"] = len(segs)

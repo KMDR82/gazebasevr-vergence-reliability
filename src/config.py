@@ -15,7 +15,8 @@ BUTTER_ORDER = 2                # Butterworth order
 # Segmentation
 ZT_EPS = 1e-6                   # minimum |Δ depth| treated as a stimulus transition
 PRE_S = 0.30                    # pre-transition baseline window for demanded step (s)
-SETTLE_S = 0.20                 # offset into a segment before reading the new level (s)
+SETTLE_S = 0.20                 # offset into a segment before reading the new demanded level (s)
+BASELINE_S = 0.20               # pre-transition window whose median is the measured-vergence baseline (s)
 MIN_FINITE_FRAC = 0.60          # keep a segment only if >60% of samples are finite
 MIN_SEGMENTS = 3                # minimum segments per direction to form a template
 
