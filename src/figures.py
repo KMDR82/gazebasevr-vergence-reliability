@@ -60,7 +60,7 @@ def fig_dataset_overview(meta, bt, task_counts, age, gender, nrounds, path):
     vals = [int(task_counts.get(t, 0)) for t in order]
     fig, ax = plt.subplots(2, 3, figsize=(13, 7))
     bb = ax[0, 0].bar(order, vals, color=BLUE)
-    ax[0, 0].set_ylabel("Recordings"); ax[0, 0].set_ylim(0, max(vals) * 1.18)
+    ax[0, 0].set_ylabel("Recordings"); ax[0, 0].set_ylim(0, max(vals) * 1.30)
     for r, v in zip(bb, vals):
         ax[0, 0].text(r.get_x() + r.get_width() / 2, v + 15, str(v), ha="center", fontsize=9)
     ax[0, 0].text(0.98, 0.96, f"total {sum(vals)}", transform=ax[0, 0].transAxes,
@@ -105,8 +105,8 @@ def fig_paradigm(vf, vd, zT, path):
     lo = np.nanmin([np.nanpercentile(vf, 1), np.nanmin(vd)]) - 1
     hi = np.nanmax([np.nanpercentile(vf, 99), np.nanmax(vd)]) + 1
     ax.set_ylim(lo, hi)
-    ax.legend(loc="lower right", fontsize=9, frameon=False)
-    fig.subplots_adjust(left=.07, right=.98, top=.97, bottom=.16)
+    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, fontsize=9, frameon=False)
+    fig.subplots_adjust(left=.07, right=.98, top=.88, bottom=.16)
     save(fig, path, dict(time_s=t, measured_deg=vf, demanded_deg=vd, target_z=zT))
 
 
@@ -199,7 +199,7 @@ def fig_quality_confound(bt_qc, mtab, gmap, path):
     ax[1].set_ylabel("Cohen's d (women - men)")
     for r, dv, pv in zip(bb, ds, ps):
         ax[1].text(r.get_x() + r.get_width() / 2, dv + (0.02 if dv >= 0 else -0.04),
-                   f"d={dv:.2f}\np={pv:.3f}", ha="center",
+                   f"d = {dv:.2f}\n" + ("p < 0.001" if pv < 0.001 else f"p = {pv:.3f}"), ha="center",
                    va="bottom" if dv >= 0 else "top", fontsize=9)
     fig.subplots_adjust(left=.08, right=.98, top=.97, bottom=.2, wspace=.3)
     panels(ax)
@@ -228,9 +228,10 @@ def fig_agreement_and_variance(bt_qc, mtab, feats, labels, path):
     ax[1].barh(y, ratio, 0.6, color=GREY)
     ax[1].axvline(1.0, color="k", lw=.8, ls=":")
     for yi, r in zip(y, ratio):
-        ax[1].text(r + 0.02, yi, f"{r:.2f}", va="center", fontsize=8)
+        ax[1].text(r + 0.03, yi, f"{r:.2f}", va="center", fontsize=8,
+                   bbox=dict(facecolor="white", edgecolor="none", pad=0.5))
     ax[1].set_yticks(y); ax[1].set_yticklabels(labels, fontsize=8)
-    ax[1].set_xlim(0, max(1.2, ratio.max() * 1.15))
+    ax[1].set_xlim(0, max(1.25, ratio.max() * 1.2))
     ax[1].set_xlabel("Error SD / between-observer SD")
     fig.subplots_adjust(left=.1, right=.98, top=.97, bottom=.2, wspace=.35)
     panels(ax)
