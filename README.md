@@ -50,15 +50,19 @@ No data are included in this repository.
 | 03 | `03_fit_models.py` | `model_biomarker_table.csv`, `model2_table.csv` | Tables 3, 6 |
 | 04 | `04_reliability.py` | ICC(2,1), bootstrap CIs, SEM, MDC, Spearman–Brown | Tables 4, 6; Section 4.8 |
 | 05 | `05_confounds.py` | quality dependence of each measure | Section 4.5 |
-| 06 | `06_make_figures.py` | `figure01`–`figure06` | Figs. 1, 2, 4–7 |
+| 06 | `06_make_figures.py` | `figure01`–`figure06` | Figs. 2, 3, 5–8 |
 | 07 | `07_vac_offset.py` | `vac_offset_table.csv`, `vac_offset_summary.csv` | Table 2 |
 | 08 | `08_noise_bank.py` | `noise_bank/` (real noise and gaps) | Section 4.9 |
 | 09 | `09_synthetic.py` | `synthetic/` | Section 4.9 |
 | 10 | `10_sensitivity.py` | `sens_independence.csv`, `sens_rounds.csv`, `sens_qc.csv` | Table 7 |
-| 11 | `11_extra_figures.py` | VAC, synthetic and second-dataset figures | Figs. 3, 8, 9, S1 |
+| 11 | `11_extra_figures.py` | VAC, synthetic and second-dataset figures | Figs. 4, 9, 10, S1 |
 | 12 | `12_external_arefin.py` | trial-level analysis of the second dataset | Table S1 |
 | 13 | `13_external_templates.py` | split-half template analysis | Table S2 |
+| — | `make_block_diagram.py` | `fig_pipeline.{pdf,png,drawio}` (editable draw.io) | Fig. 1 |
 | 14 | `14_demographics.py` | `demographics/` (QC exclusions, sex, data quality, FDR screen) | Sections 4.1, 4.5; Table 5 |
+
+Algorithm 1 in the manuscript follows `src/signal_processing.py`, `src/segmentation.py`,
+`src/biomarkers.py` and `src/models.py` step by step.
 
 Every script takes `--raw` (raw data folder) and/or `--out` (results folder,
 default `results/`). Figures are written as PNG and PDF (300 dpi) together with
