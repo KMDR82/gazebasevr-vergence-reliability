@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite both the article and the GazeBaseVR dataset."
-title: "Point estimates versus model fits for vergence dynamics in virtual reality: test-retest reliability and sensitivity to data quality"
+title: "Test-Retest Reliability of Vergence Dynamics Measured With a Virtual Reality Headset"
 authors:
   - family-names: Akkaya
     given-names: Ahmet
