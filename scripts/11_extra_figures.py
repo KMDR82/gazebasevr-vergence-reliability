@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures added for the Displays version (stage 11).
+"""Additional figures: VAC geometry, synthetic study and second dataset (stage 11).
 
 fig_vac_geometry       vergence-accommodation conflict vs assumed focal power (geometry only)
 fig_sim_icc_recovery   synthetic study: estimated/true ICC vs step amplitude (needs stage 09)

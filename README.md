@@ -80,7 +80,7 @@ python scripts/07_vac_offset.py --raw data/raw --out results              # and 
 
 ## Running on Kaggle
 
-`notebooks/displays_new_analyses.ipynb` runs stages 06–14 on Kaggle. Attach
+`notebooks/vergence_reliability_analyses.ipynb` runs stages 06–14 on Kaggle. Attach
 GazeBaseVR (and, for stages 12–13, the second dataset), set the paths in the
 configuration cell and run all cells. The stage tables of 01–03 are taken from
 the attached input. The second-to-last cell compares key results with the
